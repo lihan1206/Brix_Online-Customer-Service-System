@@ -1,0 +1,77 @@
+# ============================================================
+# 在线客服系统 - Docker Compose 编排
+# ============================================================
+
+services:
+  # MySQL 数据库
+  db:
+    image: mysql:8.0
+    container_name: cs_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: customer_service
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ThinkPHP 后端 API
+  backend:
+    build: ./backend
+    container_name: cs_backend
+    restart: always
+    ports:
+      - "8434:8434"
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: customer_service
+      DB_USER: root
+      DB_PASS: root
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh entrypoint.sh
+
+  # Workerman WebSocket 服务
+  websocket:
+    build: ./backend
+    container_name: cs_websocket
+    restart: always
+    ports:
+      - "2346:2346"
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: customer_service
+      DB_USER: root
+      DB_PASS: root
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh entrypoint_ws.sh
+
+  # React 前端
+  frontend:
+    build: ./frontend
+    container_name: cs_frontend
+    restart: always
+    ports:
+      - "3434:80"
+    depends_on:
+      - backend
+      - websocket
+
+volumes:
+  mysql_data:
+    driver: local

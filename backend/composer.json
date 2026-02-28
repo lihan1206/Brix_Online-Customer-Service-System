@@ -1,0 +1,35 @@
+{
+    "name": "app/customer-service",
+    "description": "在线客服系统 - ThinkPHP 6 后端",
+    "type": "project",
+    "require": {
+        "php": ">=8.0",
+        "topthink/framework": "^6.1",
+        "topthink/think-orm": "^2.0",
+        "topthink/think-view": "^1.0",
+        "firebase/php-jwt": "^6.0",
+        "workerman/workerman": "^4.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "app\\": "app"
+        },
+        "psr-0": {
+            "": "extend/"
+        }
+    },
+    "config": {
+        "preferred-install": "dist",
+        "allow-plugins": {
+            "topthink/think-installer": true
+        },
+        "audit": {
+            "block-insecure": false
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "@php think service:discover"
+        ]
+    }
+}
